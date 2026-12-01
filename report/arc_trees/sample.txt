@@ -1,0 +1,432 @@
+Board: PDF sample
+
+7 9 . | . 1 3 | 6 . .
+4 . . | . 7 . | 3 . .
+1 . . | 2 4 . | 9 7 5
+------+-------+------
+5 . . | 6 . . | 2 . 7
+. 7 . | . . 1 | 8 . .
+8 . 6 | 9 2 . | 5 . .
+------+-------+------
+6 . 1 | . . 2 | . 5 3
+3 . . | . . . | 4 . 9
+. 2 4 | . 3 5 | . . .
+
+=== Summary ===
+Givens: 38
+AC-3: 331 values removed, cells fixed by AC-3 alone: 31 (total 69/81)
+Solved by AC-3 alone: no
+Search: 2 guesses, 0 backtracks
+Total arc revisions: 2809
+Solve time: 3.4 ms
+
+=== AC-3 rounds ===
+Round 1: 298 values removed, 13 cells reduced to a single value
+Round 2: 12 values removed, 8 cells reduced to a single value
+Round 3: 10 values removed, 5 cells reduced to a single value
+Round 4: 8 values removed, 3 cells reduced to a single value
+Round 5: 3 values removed, 2 cells reduced to a single value
+
+=== Cells fixed by AC-3, in order ===
+R4C5 = 8   round 1, after arc (R4C5, R9C5) removed 3
+R4C6 = 4   round 1, after arc (R4C6, R6C4) removed 9
+R5C5 = 5   round 1, after arc (R5C5, R9C5) removed 3
+R6C6 = 7   round 1, after arc (R6C6, R6C5) removed 2
+R7C2 = 8   round 1, after arc (R7C2, R9C3) removed 4
+R7C5 = 9   round 1, after arc (R7C5, R7C9) removed 3
+R7C7 = 7   round 1, after arc (R7C7, R8C7) removed 4
+R8C2 = 5   round 1, after arc (R8C2, R9C2) removed 2
+R8C3 = 7   round 1, after arc (R8C3, R9C2) removed 2
+R8C5 = 6   round 1, after arc (R8C5, R8C1) removed 3
+R8C6 = 8   round 1, after arc (R8C6, R8C5) removed 6
+R9C1 = 9   round 1, after arc (R9C1, R9C2) removed 2
+R9C7 = 1   round 1, after arc (R9C7, R8C7) removed 4
+R5C4 = 3   round 2, after arc (R5C4, R5C5) removed 5
+R7C4 = 4   round 2, after arc (R7C4, R7C7) removed 7
+R2C2 = 6   round 2, after arc (R2C2, R8C2) removed 5
+R3C6 = 6   round 2, after arc (R3C6, R8C6) removed 8
+R8C4 = 1   round 2, after arc (R8C4, R8C6) removed 8
+R5C1 = 2   round 2, after arc (R5C1, R9C1) removed 9
+R8C8 = 2   round 2, after arc (R8C8, R9C7) removed 1
+R9C4 = 7   round 2, after arc (R9C4, R9C7) removed 1
+R2C6 = 9   round 3, after arc (R2C6, R2C2) removed 6
+R3C2 = 3   round 3, after arc (R3C2, R2C2) removed 6
+R3C3 = 8   round 3, after arc (R3C3, R3C2) removed 3
+R4C2 = 1   round 3, after arc (R4C2, R3C2) removed 3
+R5C3 = 9   round 3, after arc (R5C3, R5C1) removed 2
+R4C3 = 3   round 4, after arc (R4C3, R5C3) removed 9
+R6C2 = 4   round 4, after arc (R6C2, R4C2) removed 1
+R6C9 = 1   round 4, after arc (R6C9, R6C2) removed 4
+R4C8 = 9   round 5, after arc (R4C8, R4C3) removed 3
+R6C8 = 3   round 5, after arc (R6C8, R6C9) removed 1
+
+=== Arc consistency tree (first AC-3 run) ===
+R1C1 = 7  (given)
+|-- R1C3 loses 7   [round 1, arc (R1C3, R1C1)]
+|-- R1C4 loses 7   [round 1, arc (R1C4, R1C1)]
+|-- R1C8 loses 7   [round 1, arc (R1C8, R1C1)]
+|-- R1C9 loses 7   [round 1, arc (R1C9, R1C1)]
+|-- R2C2 loses 7   [round 1, arc (R2C2, R1C1)]
+|-- R2C3 loses 7   [round 1, arc (R2C3, R1C1)]
+|-- R3C2 loses 7   [round 1, arc (R3C2, R1C1)]
+|-- R3C3 loses 7   [round 1, arc (R3C3, R1C1)]
+|-- R5C1 loses 7   [round 1, arc (R5C1, R1C1)]
+`-- R9C1 loses 7   [round 1, arc (R9C1, R1C1)]
+R1C2 = 9  (given)
+|-- R1C3 loses 9   [round 1, arc (R1C3, R1C2)]
+|-- R1C4 loses 9   [round 1, arc (R1C4, R1C2)]
+|-- R1C8 loses 9   [round 1, arc (R1C8, R1C2)]
+|-- R1C9 loses 9   [round 1, arc (R1C9, R1C2)]
+|-- R2C2 loses 9   [round 1, arc (R2C2, R1C2)]
+|-- R2C3 loses 9   [round 1, arc (R2C3, R1C2)]
+|-- R3C2 loses 9   [round 1, arc (R3C2, R1C2)]
+|-- R3C3 loses 9   [round 1, arc (R3C3, R1C2)]
+|-- R4C2 loses 9   [round 1, arc (R4C2, R1C2)]
+|-- R6C2 loses 9   [round 1, arc (R6C2, R1C2)]
+|-- R7C2 loses 9   [round 1, arc (R7C2, R1C2)]
+`-- R8C2 loses 9   [round 1, arc (R8C2, R1C2)]
+R1C5 = 1  (given)
+|-- R1C3 loses 1   [round 1, arc (R1C3, R1C5)]
+|-- R1C4 loses 1   [round 1, arc (R1C4, R1C5)]
+|-- R1C8 loses 1   [round 1, arc (R1C8, R1C5)]
+|-- R1C9 loses 1   [round 1, arc (R1C9, R1C5)]
+|-- R2C4 loses 1   [round 1, arc (R2C4, R1C5)]
+|-- R2C6 loses 1   [round 1, arc (R2C6, R1C5)]
+|-- R3C6 loses 1   [round 1, arc (R3C6, R1C5)]
+|-- R4C5 loses 1   [round 1, arc (R4C5, R1C5)]
+|-- R5C5 loses 1   [round 1, arc (R5C5, R1C5)]
+|-- R7C5 loses 1   [round 1, arc (R7C5, R1C5)]
+`-- R8C5 loses 1   [round 1, arc (R8C5, R1C5)]
+R1C6 = 3  (given)
+|-- R1C3 loses 3   [round 1, arc (R1C3, R1C6)]
+|-- R1C4 loses 3   [round 1, arc (R1C4, R1C6)]
+|-- R1C8 loses 3   [round 1, arc (R1C8, R1C6)]
+|-- R1C9 loses 3   [round 1, arc (R1C9, R1C6)]
+|-- R2C4 loses 3   [round 1, arc (R2C4, R1C6)]
+|-- R2C6 loses 3   [round 1, arc (R2C6, R1C6)]
+|-- R3C6 loses 3   [round 1, arc (R3C6, R1C6)]
+|-- R4C6 loses 3   [round 1, arc (R4C6, R1C6)]
+|-- R6C6 loses 3   [round 1, arc (R6C6, R1C6)]
+`-- R8C6 loses 3   [round 1, arc (R8C6, R1C6)]
+R1C7 = 6  (given)
+|-- R1C3 loses 6   [round 1, arc (R1C3, R1C7)]
+|-- R1C4 loses 6   [round 1, arc (R1C4, R1C7)]
+|-- R1C8 loses 6   [round 1, arc (R1C8, R1C7)]
+|-- R1C9 loses 6   [round 1, arc (R1C9, R1C7)]
+|-- R2C8 loses 6   [round 1, arc (R2C8, R1C7)]
+|-- R2C9 loses 6   [round 1, arc (R2C9, R1C7)]
+|-- R7C7 loses 6   [round 1, arc (R7C7, R1C7)]
+`-- R9C7 loses 6   [round 1, arc (R9C7, R1C7)]
+R2C1 = 4  (given)
+|-- R1C3 loses 4   [round 1, arc (R1C3, R2C1)]
+|-- R2C2 loses 4   [round 1, arc (R2C2, R2C1)]
+|-- R2C3 loses 4   [round 1, arc (R2C3, R2C1)]
+|-- R2C4 loses 4   [round 1, arc (R2C4, R2C1)]
+|-- R2C6 loses 4   [round 1, arc (R2C6, R2C1)]
+|-- R2C8 loses 4   [round 1, arc (R2C8, R2C1)]
+|-- R2C9 loses 4   [round 1, arc (R2C9, R2C1)]
+|-- R3C2 loses 4   [round 1, arc (R3C2, R2C1)]
+|-- R3C3 loses 4   [round 1, arc (R3C3, R2C1)]
+|-- R5C1 loses 4   [round 1, arc (R5C1, R2C1)]
+`-- R9C1 loses 4   [round 1, arc (R9C1, R2C1)]
+R2C5 = 7  (given)
+|-- R2C4 loses 7   [round 1, arc (R2C4, R2C5)]
+|-- R2C6 loses 7   [round 1, arc (R2C6, R2C5)]
+|-- R2C8 loses 7   [round 1, arc (R2C8, R2C5)]
+|-- R2C9 loses 7   [round 1, arc (R2C9, R2C5)]
+|-- R3C6 loses 7   [round 1, arc (R3C6, R2C5)]
+|-- R4C5 loses 7   [round 1, arc (R4C5, R2C5)]
+|-- R5C5 loses 7   [round 1, arc (R5C5, R2C5)]
+|-- R7C5 loses 7   [round 1, arc (R7C5, R2C5)]
+`-- R8C5 loses 7   [round 1, arc (R8C5, R2C5)]
+R2C7 = 3  (given)
+|-- R2C2 loses 3   [round 1, arc (R2C2, R2C7)]
+|-- R2C3 loses 3   [round 1, arc (R2C3, R2C7)]
+|-- R2C8 loses 3   [round 1, arc (R2C8, R2C7)]
+|-- R2C9 loses 3   [round 1, arc (R2C9, R2C7)]
+|-- R7C7 loses 3   [round 1, arc (R7C7, R2C7)]
+`-- R9C7 loses 3   [round 1, arc (R9C7, R2C7)]
+R3C1 = 1  (given)
+|-- R2C2 loses 1   [round 1, arc (R2C2, R3C1)]
+|-- R2C3 loses 1   [round 1, arc (R2C3, R3C1)]
+|-- R3C2 loses 1   [round 1, arc (R3C2, R3C1)]
+|-- R3C3 loses 1   [round 1, arc (R3C3, R3C1)]
+|-- R5C1 loses 1   [round 1, arc (R5C1, R3C1)]
+`-- R9C1 loses 1   [round 1, arc (R9C1, R3C1)]
+R3C4 = 2  (given)
+|-- R1C4 loses 2   [round 1, arc (R1C4, R3C4)]
+|-- R2C4 loses 2   [round 1, arc (R2C4, R3C4)]
+|-- R2C6 loses 2   [round 1, arc (R2C6, R3C4)]
+|-- R3C2 loses 2   [round 1, arc (R3C2, R3C4)]
+|-- R3C3 loses 2   [round 1, arc (R3C3, R3C4)]
+|-- R3C6 loses 2   [round 1, arc (R3C6, R3C4)]
+|-- R5C4 loses 2   [round 1, arc (R5C4, R3C4)]
+|-- R7C4 loses 2   [round 1, arc (R7C4, R3C4)]
+|-- R8C4 loses 2   [round 1, arc (R8C4, R3C4)]
+`-- R9C4 loses 2   [round 1, arc (R9C4, R3C4)]
+R3C5 = 4  (given)
+|-- R1C4 loses 4   [round 1, arc (R1C4, R3C5)]
+|-- R3C6 loses 4   [round 1, arc (R3C6, R3C5)]
+|-- R4C5 loses 4   [round 1, arc (R4C5, R3C5)]
+|-- R5C5 loses 4   [round 1, arc (R5C5, R3C5)]
+|-- R7C5 loses 4   [round 1, arc (R7C5, R3C5)]
+`-- R8C5 loses 4   [round 1, arc (R8C5, R3C5)]
+R3C7 = 9  (given)
+|-- R2C8 loses 9   [round 1, arc (R2C8, R3C7)]
+|-- R2C9 loses 9   [round 1, arc (R2C9, R3C7)]
+|-- R3C6 loses 9   [round 1, arc (R3C6, R3C7)]
+|-- R7C7 loses 9   [round 1, arc (R7C7, R3C7)]
+`-- R9C7 loses 9   [round 1, arc (R9C7, R3C7)]
+R3C8 = 7  (given)
+|-- R4C8 loses 7   [round 1, arc (R4C8, R3C8)]
+|-- R5C8 loses 7   [round 1, arc (R5C8, R3C8)]
+|-- R6C8 loses 7   [round 1, arc (R6C8, R3C8)]
+|-- R8C8 loses 7   [round 1, arc (R8C8, R3C8)]
+`-- R9C8 loses 7   [round 1, arc (R9C8, R3C8)]
+R3C9 = 5  (given)
+|-- R1C8 loses 5   [round 1, arc (R1C8, R3C9)]
+|-- R1C9 loses 5   [round 1, arc (R1C9, R3C9)]
+|-- R2C8 loses 5   [round 1, arc (R2C8, R3C9)]
+|-- R2C9 loses 5   [round 1, arc (R2C9, R3C9)]
+|-- R3C2 loses 5   [round 1, arc (R3C2, R3C9)]
+|-- R3C3 loses 5   [round 1, arc (R3C3, R3C9)]
+|-- R3C6 loses 5   [round 1, arc (R3C6, R3C9)]
+|-- R5C9 loses 5   [round 1, arc (R5C9, R3C9)]
+|-- R6C9 loses 5   [round 1, arc (R6C9, R3C9)]
+`-- R9C9 loses 5   [round 1, arc (R9C9, R3C9)]
+R4C1 = 5  (given)
+|-- R4C2 loses 5   [round 1, arc (R4C2, R4C1)]
+|-- R4C3 loses 5   [round 1, arc (R4C3, R4C1)]
+|-- R4C5 loses 5   [round 1, arc (R4C5, R4C1)]
+|-- R4C6 loses 5   [round 1, arc (R4C6, R4C1)]
+|-- R4C8 loses 5   [round 1, arc (R4C8, R4C1)]
+|-- R5C1 loses 5   [round 1, arc (R5C1, R4C1)]
+|-- R5C3 loses 5   [round 1, arc (R5C3, R4C1)]
+|-- R6C2 loses 5   [round 1, arc (R6C2, R4C1)]
+`-- R9C1 loses 5   [round 1, arc (R9C1, R4C1)]
+R4C4 = 6  (given)
+|-- R2C4 loses 6   [round 1, arc (R2C4, R4C4)]
+|-- R4C2 loses 6   [round 1, arc (R4C2, R4C4)]
+|-- R4C3 loses 6   [round 1, arc (R4C3, R4C4)]
+|-- R4C5 loses 6   [round 1, arc (R4C5, R4C4)]
+|-- R4C6 loses 6   [round 1, arc (R4C6, R4C4)]
+|-- R4C8 loses 6   [round 1, arc (R4C8, R4C4)]
+|-- R5C4 loses 6   [round 1, arc (R5C4, R4C4)]
+|-- R5C5 loses 6   [round 1, arc (R5C5, R4C4)]
+|-- R6C6 loses 6   [round 1, arc (R6C6, R4C4)]
+|-- R7C4 loses 6   [round 1, arc (R7C4, R4C4)]
+|-- R8C4 loses 6   [round 1, arc (R8C4, R4C4)]
+`-- R9C4 loses 6   [round 1, arc (R9C4, R4C4)]
+R4C7 = 2  (given)
+|-- R4C2 loses 2   [round 1, arc (R4C2, R4C7)]
+|-- R4C3 loses 2   [round 1, arc (R4C3, R4C7)]
+|-- R4C5 loses 2   [round 1, arc (R4C5, R4C7)]
+|-- R4C6 loses 2   [round 1, arc (R4C6, R4C7)]
+|-- R4C8 loses 2   [round 1, arc (R4C8, R4C7)]
+|-- R5C8 loses 2   [round 1, arc (R5C8, R4C7)]
+|-- R5C9 loses 2   [round 1, arc (R5C9, R4C7)]
+|-- R6C8 loses 2   [round 1, arc (R6C8, R4C7)]
+|-- R6C9 loses 2   [round 1, arc (R6C9, R4C7)]
+|-- R7C7 loses 2   [round 1, arc (R7C7, R4C7)]
+`-- R9C7 loses 2   [round 1, arc (R9C7, R4C7)]
+R4C9 = 7  (given)
+|-- R4C2 loses 7   [round 1, arc (R4C2, R4C9)]
+|-- R4C3 loses 7   [round 1, arc (R4C3, R4C9)]
+|-- R4C6 loses 7   [round 1, arc (R4C6, R4C9)]
+|-- R5C9 loses 7   [round 1, arc (R5C9, R4C9)]
+|-- R6C9 loses 7   [round 1, arc (R6C9, R4C9)]
+`-- R9C9 loses 7   [round 1, arc (R9C9, R4C9)]
+R5C2 = 7  (given)
+|-- R5C3 loses 7   [round 1, arc (R5C3, R5C2)]
+|-- R5C4 loses 7   [round 1, arc (R5C4, R5C2)]
+|-- R6C2 loses 7   [round 1, arc (R6C2, R5C2)]
+|-- R7C2 loses 7   [round 1, arc (R7C2, R5C2)]
+`-- R8C2 loses 7   [round 1, arc (R8C2, R5C2)]
+R5C6 = 1  (given)
+|-- R4C6 loses 1   [round 1, arc (R4C6, R5C6)]
+|-- R5C3 loses 1   [round 1, arc (R5C3, R5C6)]
+|-- R5C4 loses 1   [round 1, arc (R5C4, R5C6)]
+|-- R5C8 loses 1   [round 1, arc (R5C8, R5C6)]
+|-- R5C9 loses 1   [round 1, arc (R5C9, R5C6)]
+|-- R6C6 loses 1   [round 1, arc (R6C6, R5C6)]
+`-- R8C6 loses 1   [round 1, arc (R8C6, R5C6)]
+R5C7 = 8  (given)
+|-- R5C1 loses 8   [round 1, arc (R5C1, R5C7)]
+|-- R5C3 loses 8   [round 1, arc (R5C3, R5C7)]
+|-- R5C8 loses 8   [round 1, arc (R5C8, R5C7)]
+|-- R5C9 loses 8   [round 1, arc (R5C9, R5C7)]
+|-- R6C8 loses 8   [round 1, arc (R6C8, R5C7)]
+|-- R6C9 loses 8   [round 1, arc (R6C9, R5C7)]
+|-- R7C7 loses 8   [round 1, arc (R7C7, R5C7)]
+`-- R9C7 loses 8   [round 1, arc (R9C7, R5C7)]
+R6C1 = 8  (given)
+|-- R4C2 loses 8   [round 1, arc (R4C2, R6C1)]
+|-- R4C3 loses 8   [round 1, arc (R4C3, R6C1)]
+|-- R6C2 loses 8   [round 1, arc (R6C2, R6C1)]
+`-- R9C1 loses 8   [round 1, arc (R9C1, R6C1)]
+R6C3 = 6  (given)
+|-- R2C3 loses 6   [round 1, arc (R2C3, R6C3)]
+|-- R3C3 loses 6   [round 1, arc (R3C3, R6C3)]
+|-- R5C1 loses 6   [round 1, arc (R5C1, R6C3)]
+|-- R5C3 loses 6   [round 1, arc (R5C3, R6C3)]
+|-- R6C2 loses 6   [round 1, arc (R6C2, R6C3)]
+|-- R6C8 loses 6   [round 1, arc (R6C8, R6C3)]
+|-- R6C9 loses 6   [round 1, arc (R6C9, R6C3)]
+`-- R8C3 loses 6   [round 1, arc (R8C3, R6C3)]
+R6C4 = 9  (given)
+|-- R2C4 loses 9   [round 1, arc (R2C4, R6C4)]
+|-- R4C5 loses 9   [round 1, arc (R4C5, R6C4)]
+|-- R4C6 loses 9   [round 1, arc (R4C6, R6C4)]   -> domain {4}: R4C6 = 4 (assigned)
+|   |-- R4C8 loses 4   [round 1, arc (R4C8, R4C6)]
+|   |-- R5C4 loses 4   [round 1, arc (R5C4, R4C6)]
+|   |-- R6C6 loses 4   [round 1, arc (R6C6, R4C6)]
+|   |-- R8C6 loses 4   [round 1, arc (R8C6, R4C6)]
+|   `-- R4C2 loses 4   [round 2, arc (R4C2, R4C6)]
+|-- R5C4 loses 9   [round 1, arc (R5C4, R6C4)]
+|-- R5C5 loses 9   [round 1, arc (R5C5, R6C4)]
+|-- R6C6 loses 9   [round 1, arc (R6C6, R6C4)]
+|-- R6C8 loses 9   [round 1, arc (R6C8, R6C4)]
+|-- R6C9 loses 9   [round 1, arc (R6C9, R6C4)]
+|-- R7C4 loses 9   [round 1, arc (R7C4, R6C4)]
+|-- R8C4 loses 9   [round 1, arc (R8C4, R6C4)]
+`-- R9C4 loses 9   [round 1, arc (R9C4, R6C4)]
+R6C5 = 2  (given)
+|-- R5C5 loses 2   [round 1, arc (R5C5, R6C5)]
+|-- R6C2 loses 2   [round 1, arc (R6C2, R6C5)]
+|-- R6C6 loses 2   [round 1, arc (R6C6, R6C5)]   -> domain {7}: R6C6 = 7 (assigned)
+|   `-- R8C6 loses 7   [round 1, arc (R8C6, R6C6)]
+|-- R7C5 loses 2   [round 1, arc (R7C5, R6C5)]
+`-- R8C5 loses 2   [round 1, arc (R8C5, R6C5)]
+R6C7 = 5  (given)
+|-- R6C8 loses 5   [round 1, arc (R6C8, R6C7)]
+|-- R7C7 loses 5   [round 1, arc (R7C7, R6C7)]
+`-- R9C7 loses 5   [round 1, arc (R9C7, R6C7)]
+R7C1 = 6  (given)
+|-- R7C2 loses 6   [round 1, arc (R7C2, R7C1)]
+|-- R7C5 loses 6   [round 1, arc (R7C5, R7C1)]
+|-- R8C2 loses 6   [round 1, arc (R8C2, R7C1)]
+`-- R9C1 loses 6   [round 1, arc (R9C1, R7C1)]
+R7C3 = 1  (given)
+|-- R4C3 loses 1   [round 1, arc (R4C3, R7C3)]
+|-- R7C2 loses 1   [round 1, arc (R7C2, R7C3)]
+|-- R7C4 loses 1   [round 1, arc (R7C4, R7C3)]
+|-- R7C7 loses 1   [round 1, arc (R7C7, R7C3)]
+|-- R8C2 loses 1   [round 1, arc (R8C2, R7C3)]
+`-- R8C3 loses 1   [round 1, arc (R8C3, R7C3)]
+R7C6 = 2  (given)
+|-- R7C2 loses 2   [round 1, arc (R7C2, R7C6)]
+`-- R8C6 loses 2   [round 1, arc (R8C6, R7C6)]
+R7C8 = 5  (given)
+|-- R7C2 loses 5   [round 1, arc (R7C2, R7C8)]
+|-- R7C4 loses 5   [round 1, arc (R7C4, R7C8)]
+|-- R8C8 loses 5   [round 1, arc (R8C8, R7C8)]
+`-- R9C8 loses 5   [round 1, arc (R9C8, R7C8)]
+R7C9 = 3  (given)
+|-- R5C9 loses 3   [round 1, arc (R5C9, R7C9)]
+|-- R6C9 loses 3   [round 1, arc (R6C9, R7C9)]
+|-- R7C2 loses 3   [round 1, arc (R7C2, R7C9)]
+|-- R7C4 loses 3   [round 1, arc (R7C4, R7C9)]
+|-- R7C5 loses 3   [round 1, arc (R7C5, R7C9)]   -> domain {9}: R7C5 = 9 (assigned)
+|   |-- R8C5 loses 9   [round 1, arc (R8C5, R7C5)]
+|   `-- R8C6 loses 9   [round 1, arc (R8C6, R7C5)]
+|-- R8C8 loses 3   [round 1, arc (R8C8, R7C9)]
+|-- R9C8 loses 3   [round 1, arc (R9C8, R7C9)]
+`-- R9C9 loses 3   [round 1, arc (R9C9, R7C9)]
+R8C1 = 3  (given)
+|-- R5C1 loses 3   [round 1, arc (R5C1, R8C1)]
+|-- R8C2 loses 3   [round 1, arc (R8C2, R8C1)]
+|-- R8C3 loses 3   [round 1, arc (R8C3, R8C1)]
+|-- R8C4 loses 3   [round 1, arc (R8C4, R8C1)]
+|-- R8C5 loses 3   [round 1, arc (R8C5, R8C1)]   -> domain {6}: R8C5 = 6 (assigned)
+|   |-- R8C6 loses 6   [round 1, arc (R8C6, R8C5)]   -> domain {8}: R8C6 = 8 (assigned)
+|   |   |-- R8C8 loses 8   [round 1, arc (R8C8, R8C6)]
+|   |   |-- R9C4 loses 8   [round 1, arc (R9C4, R8C6)]
+|   |   |-- R2C6 loses 8   [round 2, arc (R2C6, R8C6)]
+|   |   |-- R3C6 loses 8   [round 2, arc (R3C6, R8C6)]   -> domain {6}: R3C6 = 6 (assigned)
+|   |   `-- R8C4 loses 8   [round 2, arc (R8C4, R8C6)]   -> domain {1}: R8C4 = 1 (assigned)
+|   `-- R8C8 loses 6   [round 1, arc (R8C8, R8C5)]
+`-- R9C1 loses 3   [round 1, arc (R9C1, R8C1)]
+R8C7 = 4  (given)
+|-- R7C7 loses 4   [round 1, arc (R7C7, R8C7)]   -> domain {7}: R7C7 = 7 (assigned)
+|   |-- R9C7 loses 7   [round 1, arc (R9C7, R7C7)]
+|   `-- R7C4 loses 7   [round 2, arc (R7C4, R7C7)]   -> domain {4}: R7C4 = 4 (assigned)
+|-- R8C2 loses 4   [round 1, arc (R8C2, R8C7)]
+|-- R8C3 loses 4   [round 1, arc (R8C3, R8C7)]
+|-- R8C4 loses 4   [round 1, arc (R8C4, R8C7)]
+|-- R8C8 loses 4   [round 1, arc (R8C8, R8C7)]
+|-- R9C7 loses 4   [round 1, arc (R9C7, R8C7)]   -> domain {1}: R9C7 = 1 (assigned)
+|   |-- R9C8 loses 1   [round 1, arc (R9C8, R9C7)]
+|   |-- R9C9 loses 1   [round 1, arc (R9C9, R9C7)]
+|   |-- R8C8 loses 1   [round 2, arc (R8C8, R9C7)]   -> domain {2}: R8C8 = 2 (assigned)
+|   |   |-- R1C8 loses 2   [round 3, arc (R1C8, R8C8)]
+|   |   `-- R2C8 loses 2   [round 3, arc (R2C8, R8C8)]
+|   `-- R9C4 loses 1   [round 2, arc (R9C4, R9C7)]   -> domain {7}: R9C4 = 7 (assigned)
+|-- R9C8 loses 4   [round 1, arc (R9C8, R8C7)]
+`-- R9C9 loses 4   [round 1, arc (R9C9, R8C7)]
+R8C9 = 9  (given)
+|-- R5C9 loses 9   [round 1, arc (R5C9, R8C9)]
+|-- R8C3 loses 9   [round 1, arc (R8C3, R8C9)]
+|-- R8C8 loses 9   [round 1, arc (R8C8, R8C9)]
+|-- R9C8 loses 9   [round 1, arc (R9C8, R8C9)]
+`-- R9C9 loses 9   [round 1, arc (R9C9, R8C9)]
+R9C2 = 2  (given)
+|-- R2C2 loses 2   [round 1, arc (R2C2, R9C2)]
+|-- R8C2 loses 2   [round 1, arc (R8C2, R9C2)]   -> domain {5}: R8C2 = 5 (assigned)
+|   |-- R8C3 loses 5   [round 1, arc (R8C3, R8C2)]
+|   |-- R8C4 loses 5   [round 1, arc (R8C4, R8C2)]
+|   |-- R8C6 loses 5   [round 1, arc (R8C6, R8C2)]
+|   `-- R2C2 loses 5   [round 2, arc (R2C2, R8C2)]   -> domain {6}: R2C2 = 6 (assigned)
+|       |-- R2C6 loses 6   [round 3, arc (R2C6, R2C2)]   -> domain {9}: R2C6 = 9 (assigned)
+|       `-- R3C2 loses 6   [round 3, arc (R3C2, R2C2)]   -> domain {3}: R3C2 = 3 (assigned)
+|           |-- R3C3 loses 3   [round 3, arc (R3C3, R3C2)]   -> domain {8}: R3C3 = 8 (assigned)
+|           |   |-- R1C3 loses 8   [round 4, arc (R1C3, R3C3)]
+|           |   `-- R2C3 loses 8   [round 4, arc (R2C3, R3C3)]
+|           |-- R4C2 loses 3   [round 3, arc (R4C2, R3C2)]   -> domain {1}: R4C2 = 1 (assigned)
+|           |   |-- R4C8 loses 1   [round 4, arc (R4C8, R4C2)]
+|           |   `-- R6C2 loses 1   [round 4, arc (R6C2, R4C2)]   -> domain {4}: R6C2 = 4 (assigned)
+|           |       |-- R6C8 loses 4   [round 4, arc (R6C8, R6C2)]
+|           |       `-- R6C9 loses 4   [round 4, arc (R6C9, R6C2)]   -> domain {1}: R6C9 = 1 (assigned)
+|           |           |-- R2C9 loses 1   [round 5, arc (R2C9, R6C9)]
+|           |           `-- R6C8 loses 1   [round 5, arc (R6C8, R6C9)]   -> domain {3}: R6C8 = 3 (assigned)
+|           `-- R6C2 loses 3   [round 3, arc (R6C2, R3C2)]
+|-- R8C3 loses 2   [round 1, arc (R8C3, R9C2)]   -> domain {7}: R8C3 = 7 (assigned)
+|   `-- R8C4 loses 7   [round 1, arc (R8C4, R8C3)]
+|-- R9C1 loses 2   [round 1, arc (R9C1, R9C2)]   -> domain {9}: R9C1 = 9 (assigned)
+|   `-- R5C1 loses 9   [round 2, arc (R5C1, R9C1)]   -> domain {2}: R5C1 = 2 (assigned)
+|       `-- R5C3 loses 2   [round 3, arc (R5C3, R5C1)]   -> domain {9}: R5C3 = 9 (assigned)
+|           |-- R4C3 loses 9   [round 4, arc (R4C3, R5C3)]   -> domain {3}: R4C3 = 3 (assigned)
+|           |   `-- R4C8 loses 3   [round 5, arc (R4C8, R4C3)]   -> domain {9}: R4C8 = 9 (assigned)
+|           `-- R5C8 loses 9   [round 4, arc (R5C8, R5C3)]
+|-- R9C8 loses 2   [round 1, arc (R9C8, R9C2)]
+`-- R9C9 loses 2   [round 1, arc (R9C9, R9C2)]
+R9C3 = 4  (given)
+|-- R4C3 loses 4   [round 1, arc (R4C3, R9C3)]
+|-- R5C3 loses 4   [round 1, arc (R5C3, R9C3)]
+|-- R7C2 loses 4   [round 1, arc (R7C2, R9C3)]   -> domain {8}: R7C2 = 8 (assigned)
+|   |-- R7C4 loses 8   [round 1, arc (R7C4, R7C2)]
+|   |-- R8C2 loses 8   [round 1, arc (R8C2, R7C2)]
+|   |-- R8C3 loses 8   [round 1, arc (R8C3, R7C2)]
+|   |-- R2C2 loses 8   [round 2, arc (R2C2, R7C2)]
+|   `-- R3C2 loses 8   [round 2, arc (R3C2, R7C2)]
+`-- R9C4 loses 4   [round 1, arc (R9C4, R9C3)]
+R9C5 = 3  (given)
+|-- R4C5 loses 3   [round 1, arc (R4C5, R9C5)]   -> domain {8}: R4C5 = 8 (assigned)
+|   |-- R4C6 loses 8   [round 1, arc (R4C6, R4C5)]
+|   |-- R4C8 loses 8   [round 1, arc (R4C8, R4C5)]
+|   |-- R5C4 loses 8   [round 1, arc (R5C4, R4C5)]
+|   |-- R5C5 loses 8   [round 1, arc (R5C5, R4C5)]
+|   |-- R6C6 loses 8   [round 1, arc (R6C6, R4C5)]
+|   |-- R7C5 loses 8   [round 1, arc (R7C5, R4C5)]
+|   `-- R8C5 loses 8   [round 1, arc (R8C5, R4C5)]
+|-- R5C5 loses 3   [round 1, arc (R5C5, R9C5)]   -> domain {5}: R5C5 = 5 (assigned)
+|   |-- R5C8 loses 5   [round 1, arc (R5C8, R5C5)]
+|   |-- R6C6 loses 5   [round 1, arc (R6C6, R5C5)]
+|   |-- R7C5 loses 5   [round 1, arc (R7C5, R5C5)]
+|   |-- R8C5 loses 5   [round 1, arc (R8C5, R5C5)]
+|   `-- R5C4 loses 5   [round 2, arc (R5C4, R5C5)]   -> domain {3}: R5C4 = 3 (assigned)
+|       |-- R5C3 loses 3   [round 3, arc (R5C3, R5C4)]
+|       `-- R5C8 loses 3   [round 3, arc (R5C8, R5C4)]
+`-- R9C4 loses 3   [round 1, arc (R9C4, R9C5)]
+R9C6 = 5  (given)
+|-- R2C6 loses 5   [round 1, arc (R2C6, R9C6)]
+`-- R9C4 loses 5   [round 1, arc (R9C4, R9C6)]

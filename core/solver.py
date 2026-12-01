@@ -1,15 +1,26 @@
 """
 solver.py
 
-Solves a Sudoku and records every move it makes, so the solution process can
-be replayed step by step.
+Solves a Sudoku as a CSP and records every move, so the run can be replayed
+step by step in the GUI and written out as an arc consistency trace.
 
-The search is backtracking with the MRV heuristic (always fill the empty cell
-with the fewest legal digits). It does not use arc consistency, so the
-arc_revisions count in the result is always 0.
+Algorithm (see section 6 of the project guide):
+
+    1. Build the CSP: domains {1..9} for empty cells, {v} for givens.
+    2. Run AC-3 over all 1620 arcs. Every time a domain shrinks to a single
+       value, that cell is ASSIGNED (a "assign" step).
+    3. If every cell is assigned, the puzzle is solved by propagation alone.
+    4. Otherwise search with MAC (Maintaining Arc Consistency):
+         - pick the unassigned cell with the smallest domain (MRV); ties go to
+           the cell with the most unassigned peers (degree heuristic),
+         - try each of its values in turn ("guess" step),
+         - after each guess re-run AC-3, starting only from the arcs that point
+           at the guessed cell,
+         - if some domain empties, undo the guess ("backtrack" steps) and try
+           the next value.
 
 Result of solve_with_csp(grid): a SolveResult holding the solved grid, a flag,
-the list of moves (Step objects), the time taken, and the counters.
+the list of moves (Step objects), the time taken and the counters.
 """
 
 from __future__ import annotations
@@ -17,11 +28,10 @@ from __future__ import annotations
 import time
 from dataclasses import dataclass, field
 
-from .board import Grid, copy_grid, is_valid_partial
-
-SIZE = 9
-BOX = 3
-ALL_DIGITS = 0b1111111110      # bits 1..9 set: all digits still available
+from .ac3 import ACResult, ac3
+from .board import Grid, SIZE, is_valid_partial, peers
+from .csp import (Cell, Domains, arcs_into, build_domains, copy_domains,
+                  domains_to_grid, is_solved)
 
 
 @dataclass
@@ -29,12 +39,12 @@ class Step:
     """
     One recorded move.
 
-    kind  : "assign"    a digit placed in a cell that had only one legal digit
-            "guess"     a digit placed in a cell that had several legal digits
+    kind  : "assign"    a cell's domain shrank to one value, so it is fixed
+            "guess"     a value tried by the search in a cell with several
             "backtrack" the digit in `cell` is removed again (a dead end)
-            "revise"    an arc revision (only recorded by arc consistency code)
+            "revise"    an arc revision that removed `value` from D(cell)
     cell  : (row, col) the move applies to, or None
-    value : the digit placed, or None
+    value : the digit placed or removed, or None
     arc   : ((r1, c1), (r2, c2)) for "revise" moves, otherwise None
     """
     kind: str
@@ -50,110 +60,137 @@ class SolveResult:
     solved: bool
     steps: list[Step] = field(default_factory=list)
     time_s: float = 0.0            # seconds spent solving
-    arc_revisions: int = 0         # arc revisions performed (0 without arc consistency)
-    backtracks: int = 0            # how many placed digits had to be undone
+    arc_revisions: int = 0         # arc revisions performed by AC-3
+    backtracks: int = 0            # guesses that led to a dead end
+    # Extra information used by the report and the benchmarks:
+    guesses: int = 0               # guesses tried by the MAC search
+    solved_by_ac3: bool = False    # True if propagation alone finished the puzzle
+    ac3_trace: list = field(default_factory=list)   # TraceSteps of the FIRST AC-3 run
 
 
-def _box_index(r: int, c: int) -> int:
-    """Index 0..8 of the 3x3 box containing (r, c)."""
-    return (r // BOX) * BOX + (c // BOX)
+class _Run:
+    """State shared by one solve: the step log, the counters, the assigned cells."""
+
+    def __init__(self):
+        self.steps: list[Step] = []
+        self.revisions = 0
+        self.backtracks = 0
+        self.guesses = 0
+
+    def log_ac3(self, result: ACResult, assigned: set) -> list[Cell]:
+        """
+        Turn an AC-3 trace into Steps and return the cells newly assigned.
+
+        Each removal becomes a "revise" step. Right after the removal that
+        leaves a cell with a single value, an "assign" step is added for it.
+        """
+        self.revisions += result.revisions
+        newly = []
+        for t in result.trace:
+            cell = t.arc[0]
+            self.steps.append(Step("revise", cell, t.removed, t.arc))
+            if len(t.domain_after) == 1 and cell not in assigned:
+                assigned.add(cell)
+                newly.append(cell)
+                self.steps.append(Step("assign", cell, next(iter(t.domain_after))))
+        return newly
 
 
-def _pick_cell(grid: Grid, rows, cols, boxes):
+def _choose_cell(domains: Domains, assigned: set) -> Cell | None:
     """
-    Pick the empty cell with the fewest legal digits (MRV).
+    MRV with the degree heuristic as tie-breaker.
 
-    Returns (r, c, candidates) where candidates is the list of legal digits,
-    or None when no empty cell is left. An empty candidates list means a dead end.
+    Among unassigned cells take the one with the fewest values left; if several
+    tie, take the one with the most unassigned peers (it constrains the most
+    other cells). Returns None when every cell is assigned.
     """
-    best = None
-    best_count = 10
-
-    for r in range(SIZE):
-        for c in range(SIZE):
-            if grid[r][c] != 0:
-                continue
-            used = rows[r] | cols[c] | boxes[_box_index(r, c)]
-            legal = ALL_DIGITS & ~used
-            count = legal.bit_count()
-            if count < best_count:
-                digits = [d for d in range(1, 10) if (legal >> d) & 1]
-                best, best_count = (r, c, digits), count
-                if count <= 1:
-                    return best
+    best, best_key = None, None
+    for cell, values in domains.items():
+        if cell in assigned:
+            continue
+        degree = sum(1 for p in peers(*cell) if p not in assigned)
+        key = (len(values), -degree)
+        if best_key is None or key < best_key:
+            best, best_key = cell, key
     return best
 
 
-def _search(grid: Grid, rows, cols, boxes, steps: list, stats: dict) -> bool:
+def _search(domains: Domains, assigned: set, run: _Run) -> Domains | None:
     """
-    Recursive backtracking that records a Step for every placement and undo.
+    MAC search. `domains` are already arc consistent and not all assigned.
 
-    The grid and the row/column/box bitmasks are modified in place. Returns
-    True once the grid is completely filled, False if this branch is a dead end.
+    Returns the solved domains, or None if this branch has no solution.
     """
-    pick = _pick_cell(grid, rows, cols, boxes)
-    if pick is None:
-        return True
+    cell = _choose_cell(domains, assigned)
+    if cell is None:
+        return domains
 
-    r, c, digits = pick
-    kind = "assign" if len(digits) == 1 else "guess"
-    b = _box_index(r, c)
+    # Try the values in increasing order (the choice is arbitrary).
+    for value in sorted(domains[cell]):
+        run.guesses += 1
+        run.steps.append(Step("guess", cell, value))
 
-    for d in digits:
-        bit = 1 << d
-        grid[r][c] = d
-        rows[r] |= bit
-        cols[c] |= bit
-        boxes[b] |= bit
-        steps.append(Step(kind, (r, c), d))
+        trial = copy_domains(domains)
+        trial[cell] = {value}
+        branch_assigned = set(assigned)
+        branch_assigned.add(cell)
 
-        if _search(grid, rows, cols, boxes, steps, stats):
-            return True
+        result = ac3(trial, arcs_into(cell))            # MAC: only arcs into `cell`
+        newly = run.log_ac3(result, branch_assigned)
 
-        # Dead end below: undo the digit and record that it was removed.
-        grid[r][c] = 0
-        rows[r] &= ~bit
-        cols[c] &= ~bit
-        boxes[b] &= ~bit
-        steps.append(Step("backtrack", (r, c)))
-        stats["backtracks"] += 1
+        if result.consistent:
+            if len(branch_assigned) == SIZE * SIZE:
+                return result.domains
+            solution = _search(result.domains, branch_assigned, run)
+            if solution is not None:
+                return solution
 
-    return False
+        # Dead end: undo the propagated assignments, then the guess itself.
+        run.backtracks += 1
+        for undone in reversed(newly):
+            run.steps.append(Step("backtrack", undone, None))
+        run.steps.append(Step("backtrack", cell, None))
+
+    return None
 
 
 def solve_with_csp(grid: Grid) -> SolveResult:
     """
-    Solve the puzzle and return a SolveResult.
+    Solve `grid` with AC-3 followed by MAC search.
 
-    The input grid is not modified. If the grid breaks the rules or has no
+    The input grid is not modified. If the puzzle breaks a rule or has no
     solution, the result has solved=False and grid=None.
     """
     start = time.perf_counter()
+    run = _Run()
+
+    def finish(solved_domains, by_ac3=False, trace=()):
+        return SolveResult(
+            grid=domains_to_grid(solved_domains) if solved_domains else None,
+            solved=solved_domains is not None,
+            steps=run.steps,
+            time_s=time.perf_counter() - start,
+            arc_revisions=run.revisions,
+            backtracks=run.backtracks,
+            guesses=run.guesses,
+            solved_by_ac3=by_ac3,
+            ac3_trace=list(trace),
+        )
 
     if not is_valid_partial(grid):
-        return SolveResult(None, False, [], time.perf_counter() - start)
+        return finish(None)
 
-    work = copy_grid(grid)
-    rows = [0] * SIZE
-    cols = [0] * SIZE
-    boxes = [0] * SIZE
-    for r in range(SIZE):
-        for c in range(SIZE):
-            if work[r][c]:
-                bit = 1 << work[r][c]
-                rows[r] |= bit
-                cols[c] |= bit
-                boxes[_box_index(r, c)] |= bit
+    domains = build_domains(grid)
+    # Givens count as assigned from the start (they are single-value domains).
+    assigned = {(r, c) for r in range(SIZE) for c in range(SIZE) if grid[r][c]}
 
-    steps: list[Step] = []
-    stats = {"backtracks": 0}
-    solved = _search(work, rows, cols, boxes, steps, stats)
+    first = ac3(domains)                     # all 1620 arcs
+    run.log_ac3(first, assigned)
+    if not first.consistent:
+        return finish(None, trace=first.trace)
 
-    return SolveResult(
-        grid=work if solved else None,
-        solved=solved,
-        steps=steps,
-        time_s=time.perf_counter() - start,
-        arc_revisions=0,
-        backtracks=stats["backtracks"],
-    )
+    if is_solved(first.domains):
+        return finish(first.domains, by_ac3=True, trace=first.trace)
+
+    solution = _search(first.domains, assigned, run)
+    return finish(solution, trace=first.trace)
