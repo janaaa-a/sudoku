@@ -3,7 +3,8 @@ mode2_input.py
 
 Screen where the user types a Sudoku board by hand. Every digit is checked
 against the row, column and box rules as it is entered, and the finished board
-can be validated and then solved by the CSP solver.
+can be validated, hinted, and solved by the CSP solver with full replay
+controls (pause, step, skip, speed slider, candidate pencil marks, and arc log).
 
 Used through gui.app: this module provides Mode2Screen, which the App builds
 when the "Mode 2" menu button is pressed.
@@ -11,17 +12,21 @@ when the "Mode 2" menu button is pressed.
 
 from __future__ import annotations
 
+from collections import deque
+
 import pygame
 
-from core.backtracking import count_solutions
-from core.board import conflicts
+from core.backtracking import backtrack_solve, count_solutions
+from core.board import conflicts, is_valid_partial, peers
+from core.csp import arc_name, build_domains, cell_name, copy_domains
 from core.solver import solve_with_csp
 from .app import Screen
-from .board_view import AGENT_COLOR, BoardView, given_mask_from
+from .board_view import AGENT_COLOR, BoardView, GUESS_COLOR, given_mask_from
 from .draw_utils import draw_aa_rounded_rect, draw_soft_shadow, get_font
 from .widgets import Button, Slider, draw_text
 
 SIZE = 9
+LOG_LINES = 4
 
 OK_COLOR = (46, 125, 50)
 ERROR_COLOR = (198, 40, 40)
@@ -33,7 +38,7 @@ def _empty_grid() -> list[list[int]]:
 
 
 class Mode2Screen(Screen):
-    """Manual board entry with live rule checking, validation and solving."""
+    """Manual board entry with live rule checking, validation, hints, and CSP solving."""
 
     def __init__(self, app):
         super().__init__(app)
@@ -49,24 +54,37 @@ class Mode2Screen(Screen):
         self.accum = 0.0
         self.solution = None
 
+        self.domains = build_domains(_empty_grid())
+        self.guess_stack = []
+        self.log = deque(maxlen=LOG_LINES)
+        self.count_removed = 0
+        self.count_guesses = 0
+        self.count_backtracks = 0
+        self.show_cands = False
+
         self.status = ("Click a cell and type a digit.", INFO_COLOR)
         self.stats = ""
         self.font = get_font(app.theme.ui_font, 15)
 
-        self.validate_btn = Button(pygame.Rect(0, 0, 10, 10), "Validate board", self.validate)
+        self.validate_btn = Button(pygame.Rect(0, 0, 10, 10), "Validate", self.validate)
+        self.hint_btn = Button(pygame.Rect(0, 0, 10, 10), "Hint", self.hint)
         self.solve_btn = Button(pygame.Rect(0, 0, 10, 10), "Solve", self.solve)
-        self.skip_btn = Button(pygame.Rect(0, 0, 10, 10), "Skip animation", self._show_solution)
         self.edit_btn = Button(pygame.Rect(0, 0, 10, 10), "Edit board", self.edit_board)
-        self.clear_btn = Button(pygame.Rect(0, 0, 10, 10), "Clear board", self.clear)
+        self.pause_btn = Button(pygame.Rect(0, 0, 10, 10), "Pause", self.toggle_pause)
+        self.step_btn = Button(pygame.Rect(0, 0, 10, 10), "Step", self.step_once)
+        self.skip_btn = Button(pygame.Rect(0, 0, 10, 10), "Skip", self._show_solution)
+        self.clear_btn = Button(pygame.Rect(0, 0, 10, 10), "Clear", self.clear)
+        self.cand_btn = Button(pygame.Rect(0, 0, 10, 10), "Show candidates: off", self.toggle_candidates)
         self.back_btn = Button(pygame.Rect(0, 0, 10, 10), "Back to menu", lambda: app.go_to("menu"))
-        self.speed = Slider(pygame.Rect(0, 0, 10, 10), 5, 200, value=40, step=5)
+        self.speed = Slider(pygame.Rect(0, 0, 10, 10), 5, 1000, value=60, step=5)
 
         self.dark_btn = Button(pygame.Rect(0, 0, 10, 10), "", app.toggle_dark_mode)
         self.fs_btn = Button(pygame.Rect(0, 0, 10, 10), "", app.toggle_fullscreen)
 
         self.controls = [
-            self.validate_btn, self.solve_btn, self.skip_btn,
-            self.edit_btn, self.clear_btn, self.back_btn, self.speed,
+            self.validate_btn, self.hint_btn, self.solve_btn, self.edit_btn,
+            self.pause_btn, self.step_btn, self.skip_btn, self.clear_btn,
+            self.cand_btn, self.back_btn, self.speed,
             self.dark_btn, self.fs_btn,
         ]
 
@@ -75,6 +93,7 @@ class Mode2Screen(Screen):
         self.hint_pos = (0, 0)
         self.speed_label_pos = (0, 0)
         self.status_y = 0
+        self.log_y = 0
         self.text_w = 300
         self.narrow = False
 
@@ -112,38 +131,51 @@ class Mode2Screen(Screen):
             inner_w = panel_w - 32
             self.text_w = inner_w
 
-            y = py + 14
+            y = py + 12
             self.hint_pos = (inner_x, y)
-            y += 46
+            y += 42
 
-            btn_h = max(38, min(46, int(ph * 0.075)))
-            gap = 8
-            self.validate_btn.set_rect(pygame.Rect(inner_x, y, inner_w, btn_h))
+            btn_h = max(34, min(42, int(ph * 0.066)))
+            gap = 7
+            half_w = (inner_w - 8) // 2
+            right_x = inner_x + half_w + 8
+            right_w = inner_w - half_w - 8
+
+            self.validate_btn.set_rect(pygame.Rect(inner_x, y, half_w, btn_h))
+            self.hint_btn.set_rect(pygame.Rect(right_x, y, right_w, btn_h))
             y += btn_h + gap
-            self.solve_btn.set_rect(pygame.Rect(inner_x, y, inner_w, btn_h))
+
+            self.solve_btn.set_rect(pygame.Rect(inner_x, y, half_w, btn_h))
+            self.edit_btn.set_rect(pygame.Rect(right_x, y, right_w, btn_h))
             y += btn_h + gap
-            self.skip_btn.set_rect(pygame.Rect(inner_x, y, inner_w, btn_h))
+
+            self.pause_btn.set_rect(pygame.Rect(inner_x, y, half_w, btn_h))
+            self.step_btn.set_rect(pygame.Rect(right_x, y, right_w, btn_h))
             y += btn_h + gap
-            self.edit_btn.set_rect(pygame.Rect(inner_x, y, inner_w, btn_h))
+
+            self.skip_btn.set_rect(pygame.Rect(inner_x, y, half_w, btn_h))
+            self.clear_btn.set_rect(pygame.Rect(right_x, y, right_w, btn_h))
             y += btn_h + gap
-            self.clear_btn.set_rect(pygame.Rect(inner_x, y, inner_w, btn_h))
-            y += btn_h + 14
+
+            self.cand_btn.set_rect(pygame.Rect(inner_x, y, inner_w, btn_h))
+            y += btn_h + 12
 
             self.speed_label_pos = (inner_x, y)
-            y += 22
+            y += 21
             self.speed.set_rect(pygame.Rect(inner_x, y, inner_w, 24))
-            y += 34
+            y += 30
 
             self.status_y = y
-            self.back_btn.set_rect(pygame.Rect(inner_x, py + ph - 50, inner_w, 40))
+            self.log_y = y + 54
+            self.back_btn.set_rect(pygame.Rect(inner_x, py + ph - 48, inner_w, 38))
         else:
             avail_h = height - header_h - margin
-            board_side = max(230, min(width - margin * 2, int(avail_h * 0.54)))
+            board_side = max(230, min(width - margin * 2, int(avail_h * 0.52)))
             board_x = (width - board_side) // 2
             self.board.set_rect(pygame.Rect(board_x, header_h, board_side, board_side))
 
             py = header_h + board_side + 12
-            ph = max(180, height - py - 12)
+            ph = max(210, height - py - 12)
             px = margin
             panel_w = width - margin * 2
             self.panel_rect = pygame.Rect(px, py, panel_w, ph)
@@ -156,31 +188,44 @@ class Mode2Screen(Screen):
             y = py + 10
             self.hint_pos = (inner_x, y)
             self.speed_label_pos = (inner_x + col_w + 10, y)
-            self.speed.set_rect(pygame.Rect(inner_x + col_w + 10, y + 20, col_w, 24))
-            y += 46
+            self.speed.set_rect(pygame.Rect(inner_x + col_w + 10, y + 19, col_w, 24))
+            y += 44
 
-            btn_h = 34
-            self.validate_btn.set_rect(pygame.Rect(inner_x, y, col_w, btn_h))
-            self.solve_btn.set_rect(pygame.Rect(inner_x + col_w + 10, y, col_w, btn_h))
+            btn_h = 32
+            t_w = (inner_w - 12) // 3
+            self.validate_btn.set_rect(pygame.Rect(inner_x, y, t_w, btn_h))
+            self.hint_btn.set_rect(pygame.Rect(inner_x + t_w + 6, y, t_w, btn_h))
+            self.solve_btn.set_rect(pygame.Rect(inner_x + (t_w + 6) * 2, y, inner_w - (t_w + 6) * 2, btn_h))
             y += btn_h + 6
 
-            t_w = (inner_w - 12) // 3
-            self.skip_btn.set_rect(pygame.Rect(inner_x, y, t_w, btn_h))
-            self.edit_btn.set_rect(pygame.Rect(inner_x + t_w + 6, y, t_w, btn_h))
-            self.clear_btn.set_rect(pygame.Rect(inner_x + (t_w + 6) * 2, y, inner_w - (t_w + 6) * 2, btn_h))
+            q_w = (inner_w - 18) // 4
+            self.pause_btn.set_rect(pygame.Rect(inner_x, y, q_w, btn_h))
+            self.step_btn.set_rect(pygame.Rect(inner_x + q_w + 6, y, q_w, btn_h))
+            self.skip_btn.set_rect(pygame.Rect(inner_x + (q_w + 6) * 2, y, q_w, btn_h))
+            self.edit_btn.set_rect(pygame.Rect(inner_x + (q_w + 6) * 3, y, inner_w - (q_w + 6) * 3, btn_h))
+            y += btn_h + 6
+
+            self.cand_btn.set_rect(pygame.Rect(inner_x, y, col_w, btn_h))
+            self.clear_btn.set_rect(pygame.Rect(inner_x + col_w + 10, y, inner_w - col_w - 10, btn_h))
             y += btn_h + 8
 
             self.status_y = y
+            self.log_y = y + 36
             self.back_btn.set_rect(pygame.Rect(inner_x, py + ph - 40, inner_w, 32))
 
     def _set_state(self, state: str) -> None:
         self.state = state
         busy = state != "input"
+        playing = state in ("replay", "paused")
         self.board.editable = not busy
         self.validate_btn.enabled = not busy
+        self.hint_btn.enabled = not busy
         self.solve_btn.enabled = not busy
-        self.skip_btn.enabled = state == "replay"
         self.edit_btn.enabled = busy
+        self.pause_btn.enabled = playing
+        self.pause_btn.label = "Resume" if state == "paused" else "Pause"
+        self.step_btn.enabled = state == "paused"
+        self.skip_btn.enabled = playing
 
     def _say(self, text: str, color=INFO_COLOR) -> None:
         self.status = (text, color)
@@ -203,9 +248,29 @@ class Mode2Screen(Screen):
         self.board.highlight_conflicts(bad)
         return bad
 
+    def _sync_candidates(self) -> None:
+        if not self.show_cands:
+            self.board.show_candidates(None)
+            return
+        if self.state == "input":
+            grid = self.board.get_grid()
+            if is_valid_partial(grid):
+                doms = build_domains(grid)
+                for r in range(SIZE):
+                    for c in range(SIZE):
+                        if grid[r][c] == 0:
+                            used = {grid[pr][pc] for pr, pc in peers(r, c) if grid[pr][pc]}
+                            doms[(r, c)] -= used
+                self.domains = doms
+            else:
+                self.domains = build_domains(grid)
+        self.board.show_candidates(self.domains)
+
     def _on_cell_changed(self) -> None:
         self.stats = ""
+        self.log.clear()
         bad = self._refresh_conflicts()
+        self._sync_candidates()
         if bad:
             self._say(f"{len(bad)} cells break the rules (shown in red).", ERROR_COLOR)
         else:
@@ -232,6 +297,42 @@ class Mode2Screen(Screen):
         else:
             self._say("Valid and solvable (it has more than one solution).", OK_COLOR)
 
+    def hint(self) -> None:
+        """Fill one empty cell (preferring the selected cell) using backtracking."""
+        ready = self._check_ready()
+        if ready is None:
+            return
+        grid, _ = ready
+
+        if all(v != 0 for row in grid for v in row):
+            self._say("The board is already complete and valid.", OK_COLOR)
+            return
+
+        sol = backtrack_solve(grid)
+        if sol is None:
+            self._say("No solution exists for this board.", ERROR_COLOR)
+            return
+
+        target = None
+        if self.board.selected is not None:
+            sr, sc = self.board.selected
+            if grid[sr][sc] == 0:
+                target = (sr, sc)
+        if target is None:
+            for r in range(SIZE):
+                for c in range(SIZE):
+                    if grid[r][c] == 0:
+                        target = (r, c)
+                        break
+                if target is not None:
+                    break
+
+        r, c = target
+        self.board.set_cell(r, c, sol[r][c])
+        self.board.selected = (r, c)
+        self._on_cell_changed()
+        self._say(f"Hint: {cell_name((r, c))} = {sol[r][c]}.", OK_COLOR)
+
     def solve(self) -> None:
         ready = self._check_ready()
         if ready is None:
@@ -255,37 +356,80 @@ class Mode2Screen(Screen):
         self.steps = list(result.steps)
         self.step_index = 0
         self.accum = 0.0
+        self.domains = build_domains(grid)
+        self.guess_stack = []
+        self.log.clear()
+        self.count_removed = self.count_guesses = self.count_backtracks = 0
         self.stats = (f"Solved in {result.time_s * 1000:.1f} ms | "
                       f"{result.arc_revisions} arc revisions | "
                       f"{result.backtracks} backtracks")
+        self._sync_candidates()
         self._say("The solver is placing digits...", INFO_COLOR)
         self._set_state("replay")
 
+    def toggle_pause(self) -> None:
+        if self.state == "replay":
+            self._set_state("paused")
+        elif self.state == "paused":
+            self._set_state("replay")
+
+    def step_once(self) -> None:
+        if self.state == "paused":
+            self._advance()
+
+    def toggle_candidates(self) -> None:
+        self.show_cands = not self.show_cands
+        self.cand_btn.label = f"Show candidates: {'on' if self.show_cands else 'off'}"
+        self._sync_candidates()
+
     def _advance(self) -> None:
-        while self.step_index < len(self.steps):
-            step = self.steps[self.step_index]
-            self.step_index += 1
+        if self.step_index >= len(self.steps):
+            self._show_solution()
+            return
+        step = self.steps[self.step_index]
+        self.step_index += 1
+        cell = step.cell
 
-            if step.cell is None:
-                continue
-            r, c = step.cell
-            if self.given[r][c]:
-                continue
+        if step.kind == "revise" and cell is not None:
+            self.domains[cell].discard(step.value)
+            self.count_removed += 1
+            self.board.selected = cell
+            self.log.append(f"{cell_name(cell)} loses {step.value}  via {arc_name(step.arc)}")
+        elif step.kind == "assign" and cell is not None:
+            if not self.given[cell[0]][cell[1]]:
+                self.board.set_cell(*cell, step.value, color=AGENT_COLOR)
+            self.board.selected = cell
+            self.log.append(f"{cell_name(cell)} = {step.value}  (only value left)")
+        elif step.kind == "guess" and cell is not None:
+            self.guess_stack.append((cell, copy_domains(self.domains)))
+            self.domains[cell] = {step.value}
+            self.count_guesses += 1
+            if not self.given[cell[0]][cell[1]]:
+                self.board.set_cell(*cell, step.value, color=GUESS_COLOR)
+            self.board.selected = cell
+            self.log.append(f"GUESS {cell_name(cell)} = {step.value}")
+        elif step.kind == "backtrack" and cell is not None:
+            if not self.given[cell[0]][cell[1]]:
+                self.board.set_cell(*cell, 0)
+            if self.guess_stack and self.guess_stack[-1][0] == cell:
+                self.domains = self.guess_stack.pop()[1]
+                self.count_backtracks += 1
+                self.log.append(f"BACKTRACK {cell_name(cell)}: guess failed")
+        self._sync_candidates()
 
-            if step.kind in ("assign", "guess") and step.value:
-                self.board.set_cell(r, c, step.value, color=AGENT_COLOR)
-                return
-            if step.kind == "backtrack":
-                self.board.set_cell(r, c, 0)
-                return
-
-        self._show_solution()
+        if self.step_index >= len(self.steps):
+            self._show_solution()
 
     def _show_solution(self) -> None:
+        if self.solution is None:
+            return
         for r in range(SIZE):
             for c in range(SIZE):
                 if not self.given[r][c]:
                     self.board.set_cell(r, c, self.solution[r][c], color=AGENT_COLOR)
+        self.board.selected = None
+        self.domains = {cell: {self.solution[cell[0]][cell[1]]} for cell in self.domains}
+        self._sync_candidates()
         self._set_state("solved")
         self._say("Solved.", OK_COLOR)
 
@@ -300,6 +444,8 @@ class Mode2Screen(Screen):
         self.board.set_grid(self.input_grid)
         self._set_state("input")
         self.stats = ""
+        self.log.clear()
+        self._sync_candidates()
         self._say("Board cleared.", INFO_COLOR)
 
     def handle_event(self, event) -> None:
@@ -356,7 +502,7 @@ class Mode2Screen(Screen):
         draw_text(surface, "Click a cell, then type 1-9.", (hx, hy),
                   size=14, color=th.text_muted, theme=th)
         if not self.narrow:
-            draw_text(surface, "Backspace clears, arrow keys move.", (hx, hy + 19),
+            draw_text(surface, "Backspace clears, arrow keys move.", (hx, hy + 18),
                       size=14, color=th.text_muted, theme=th)
 
         for control in self.controls:
@@ -380,6 +526,16 @@ class Mode2Screen(Screen):
             y += 19
         if self.stats:
             for line in self._wrap(self.stats, self.text_w):
-                draw_text(surface, line, (self.panel_rect.x + 16, y + 2), size=13,
+                draw_text(surface, line, (self.panel_rect.x + 16, y), size=13,
                           color=th.text_muted, theme=th)
                 y += 17
+
+        if not self.narrow:
+            y = max(y + 6, self.log_y)
+            max_y = self.back_btn.rect.top - 18
+            for line in self.log:
+                if y > max_y:
+                    break
+                draw_text(surface, line, (self.panel_rect.x + 16, y), size=12,
+                          color=th.text_muted, font_path=th.mono_font, theme=th)
+                y += 18

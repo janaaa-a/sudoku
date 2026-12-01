@@ -104,13 +104,32 @@ def test_mode2_input_validation_conflicts_and_solve(app):
     assert screen.board.conflicts == set()
     assert screen.state == "input"
 
-    # Load a real puzzle and solve it
+    # Load a real puzzle, test hint, candidates, pause/step, and solve it
     puzzle = BOARDS["easy"][1][1]
     screen.board.set_grid(puzzle)
+    screen.toggle_candidates()
+    assert screen.show_cands is True
+    assert screen.board.candidates is not None
+
+    screen.board.selected = (0, 0)
+    if puzzle[0][0] == 0:
+        screen.hint()
+        assert screen.board.get_grid()[0][0] != 0
+        screen.board.set_grid(puzzle)
+
     screen.validate()
     assert "exactly one solution" in screen.status[0]
 
     screen.solve()
+    assert screen.state == "replay"
+    screen.toggle_pause()
+    assert screen.state == "paused"
+    before_idx = screen.step_index
+    screen.step_once()
+    assert screen.step_index == before_idx + 1
+    assert len(screen.log) >= 1
+
+    screen.toggle_pause()
     assert screen.state == "replay"
     app.step(200)
     screen._show_solution()
